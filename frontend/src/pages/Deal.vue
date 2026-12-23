@@ -379,6 +379,8 @@ import { statusesStore } from '@/stores/statuses'
 import { getMeta } from '@/stores/meta'
 import { useDocument } from '@/data/document'
 import { whatsappEnabled } from '@/composables/whatsapp'
+import { smsEnabled } from '@/composables/sms' // mmoreworks:sms-tab
+import SMSIcon from '@/components/Icons/SMSIcon.vue'
 import { callEnabled } from '@/composables/telephony'
 import { useBroadcast } from '@/composables/useBroadcast'
 import {
@@ -600,6 +602,13 @@ const tabs = computed(() => {
       label: __('WhatsApp'),
       icon: WhatsAppIcon,
       condition: () => whatsappEnabled.value,
+    },
+    {
+      name: 'SMS',
+      value: 'sms',
+      label: __('SMS'),
+      iconLeft: SMSIcon,
+      condition: () => smsEnabled.value,
     },
   ]
   return tabOptions.filter((tab) => (tab.condition ? tab.condition() : true))

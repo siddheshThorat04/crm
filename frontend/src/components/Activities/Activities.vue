@@ -21,7 +21,8 @@
     <div
       v-else-if="
         activities?.length ||
-        (whatsappMessages.data?.length && title == 'WhatsApp')
+        (whatsappMessages.data?.length && title == 'WhatsApp') ||
+        (smsMessages.data?.length && title == 'SMS')
       "
       class="activities"
     >
@@ -32,6 +33,9 @@
           class="px-3 sm:px-10"
           :messages="whatsappMessages.data"
         />
+      </div>
+      <div v-else-if="title == 'SMS' && smsMessages.data?.length">
+        <SMSArea class="px-3 sm:px-10" :messages="smsMessages.data" />
       </div>
       <div
         v-else-if="title == 'Notes'"
@@ -421,6 +425,14 @@
       :doctype="doctype"
       @scroll="scroll"
     />
+    <SMSBox
+      v-if="title == 'SMS'"
+      ref="smsBox"
+      v-model="doc"
+      v-model:sms="smsMessages"
+      :doctype="doctype"
+      @scroll="scroll"
+    />
   </div>
   <WhatsappTemplateSelectorModal
     v-if="whatsappEnabled"
@@ -486,6 +498,10 @@ import { timeAgo, formatDate, startCase } from '@/utils'
 import { globalStore } from '@/stores/global'
 import { usersStore } from '@/stores/users'
 import { whatsappEnabled } from '@/composables/whatsapp'
+import { smsEnabled } from '@/composables/sms' // mmoreworks:sms-tab
+import SMSArea from '@/components/Activities/SMSArea.vue'
+import SMSBox from '@/components/Activities/SMSBox.vue'
+import SMSIcon from '@/components/Icons/SMSIcon.vue'
 import { useDocument } from '@/data/document'
 import { useTelemetry } from 'frappe-ui/frappe'
 import { Button, Tooltip, createResource, toast } from 'frappe-ui'
@@ -568,6 +584,31 @@ watch(
   },
   { immediate: true },
 )
+
+const smsMessages = createResource({
+  url: 'mmoreworks.crm_sms_tab.api.get_sms_messages',
+  cache: ['sms_messages', props.docname],
+  params: {
+    reference_doctype: props.doctype,
+    reference_name: props.docname,
+  },
+  auto: false,
+  transform: (data) => sortByCreation(data),
+  onSuccess: () => nextTick(() => scroll()),
+})
+
+watch(
+  smsEnabled,
+  (enabled) => {
+    if (enabled) smsMessages.fetch()
+  },
+  { immediate: true },
+)
+
+// pick up replies whenever the SMS tab is opened
+watch(title, (value) => {
+  if (value == 'SMS' && smsEnabled.value) smsMessages.reload()
+})
 
 onBeforeUnmount(() => {
   $socket.off('whatsapp_message')
@@ -771,6 +812,8 @@ const emptyTextIcon = computed(() => {
     icon = AttachmentIcon
   } else if (title.value == 'WhatsApp') {
     icon = WhatsAppIcon
+  } else if (title.value == 'SMS') {
+    icon = SMSIcon
   }
   return h(icon, { class: 'text-ink-gray-4' })
 })
@@ -805,6 +848,7 @@ function timelineIcon(activity_type, is_lead) {
 
 const emailBox = ref(null)
 const whatsappBox = ref(null)
+const smsBox = ref(null)
 
 watch([reload, reload_email], ([reload_value, reload_email_value]) => {
   if (reload_value || reload_email_value) {
