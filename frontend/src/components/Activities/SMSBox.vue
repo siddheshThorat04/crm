@@ -58,8 +58,8 @@ function sendSMS() {
   }
 
   sending.value = true
-  content.value = ''
   textareaRef.value?.el?.blur()
+  content.value = ''
 
   createResource({
     url: 'mmoreworks.crm_sms_tab.api.send_sms',

@@ -585,6 +585,10 @@ watch(
   { immediate: true },
 )
 
+function reloadSms() {
+  if (smsEnabled.value) smsMessages.reload()
+}
+
 const smsMessages = createResource({
   url: 'mmoreworks.crm_sms_tab.api.get_sms_messages',
   cache: ['sms_messages', props.docname],
@@ -612,9 +616,11 @@ watch(title, (value) => {
 
 onBeforeUnmount(() => {
   $socket.off('whatsapp_message')
+  $socket.off('sms_message', reloadSms)
 })
 
 onMounted(() => {
+  $socket.on('sms_message', reloadSms)
   $socket.on('whatsapp_message', (data) => {
     if (
       data.reference_doctype === props.doctype &&
